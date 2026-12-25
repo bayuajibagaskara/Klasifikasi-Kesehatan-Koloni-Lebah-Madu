@@ -41,6 +41,32 @@ def preprocess(img):
     return square.resize((224, 224), Image.BILINEAR)
 
 
+LABELS = {
+    "healthy": "Sehat",
+    "few varrao, hive beetles": "Sedikit varroa & kumbang",
+    "Varroa, Small Hive Beetles": "Varroa & kumbang sarang",
+    "ant problems": "Gangguan semut",
+    "hive being robbed": "Sarang dijarah",
+    "missing queen": "Ratu hilang",
+}
+
+CSS = """<style>
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Nunito+Sans:wght@400;700&display=swap');
+.stApp p, .stApp label, .stApp li {font-family:'Nunito Sans',sans-serif}
+.stApp h1, .stApp h3, .comb b {font-family:'Bricolage Grotesque',sans-serif}
+.block-container {max-width:1080px}
+.st-key-panel {background:#fff5d6; border-radius:24px; padding:1.5rem}
+.st-key-panel p, .st-key-panel label {color:#2a1c0d}
+[data-testid="stFileUploaderDropzone"] {border:3px dashed #a94a16}
+.comb {display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+.comb div {aspect-ratio:.866; clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  text-align:center; padding:.5rem; font-size:.8rem; line-height:1.25; background:#24584a; color:#fff5d6}
+.comb div.top {background:#f4b32b; color:#2a1c0d}
+.comb b {font-size:1.4rem}
+</style>"""
+
+
 def predict_with_cam(model, layer, img):
     store = {}
     hook = layer.register_forward_hook(lambda m, i, o: store.update(act=o))
@@ -54,42 +80,64 @@ def predict_with_cam(model, layer, img):
     cam = F.interpolate(cam, size=(224, 224), mode="bilinear", align_corners=False)[0, 0]
     cam = (cam / (cam.max() + 1e-8)).detach().numpy()
     heat = matplotlib.colormaps["jet"](cam)[..., :3] * 255
-    overlay = (0.6 * np.array(img) + 0.4 * heat).astype(np.uint8)
-    return probs.detach().numpy(), overlay
+    return probs.detach().numpy(), heat
+
+
+def honeycomb(classes, probs):
+    cells = ""
+    for key, label in LABELS.items():
+        value, top = "–", ""
+        if probs is not None:
+            i = classes.index(key)
+            value = f"{probs[i]:.1%}"
+            top = "top" if i == probs.argmax() else ""
+        cells += f'<div class="{top}"><b>{value}</b>{label}</div>'
+    st.markdown(f'<div class="comb">{cells}</div>', unsafe_allow_html=True)
 
 
 def main():
-    st.set_page_config(page_title="Kesehatan Lebah Madu", page_icon="🐝", layout="wide")
-    st.title("🐝 Klasifikasi Kesehatan Koloni Lebah Madu")
-    st.caption("ResNet50 dan MobileNetV2 dengan Explainable AI (Grad-CAM)")
+    st.set_page_config(page_title="Periksa Lebah", page_icon="🐝", layout="wide")
+    st.markdown(CSS, unsafe_allow_html=True)
+    st.title("Periksa kondisi lebah madumu")
+    st.write("Unggah satu foto close-up lebah. Dua model akan menilai kondisinya dan "
+             "menunjukkan bagian gambar yang mereka perhatikan. Hanya cocok untuk foto "
+             "yang mirip data latih, dan bukan alat diagnosis.")
 
-    name = st.sidebar.radio("Model", list(FILES))
-    st.sidebar.info("Unggah foto close-up satu ekor lebah. Model tidak bisa menolak "
-                    "gambar di luar 6 kelas, dan hasilnya bukan diagnosis koloni.")
+    left, right = st.columns(2, gap="large")
+    with left, st.container(key="panel"):
+        upload = st.file_uploader("Pilih foto lebah", type=["png", "jpg", "jpeg"])
+        picture = st.empty()
+        opacity = st.slider("Ketebalan heatmap", 0, 100, 45) / 100
 
-    tab_predict, tab_compare = st.tabs(["Prediksi", "Perbandingan model"])
-
-    with tab_predict:
-        upload = st.file_uploader("Gambar lebah", type=["png", "jpg", "jpeg"])
-        if upload:
+    with right:
+        name = st.radio("Model", list(FILES), horizontal=True)
+        if not upload:
+            st.subheader("Hasil akan muncul di sini")
+            honeycomb(None, None)
+        else:
             img = preprocess(ImageOps.exif_transpose(Image.open(upload)).convert("RGB"))
-            model, layer, classes = load_model(name)
-            probs, overlay = predict_with_cam(model, layer, img)
+            results = {}
+            for n in FILES:
+                model, layer, classes = load_model(n)
+                results[n] = (classes, *predict_with_cam(model, layer, img))
+            classes, probs, heat = results[name]
+            overlay = ((1 - opacity) * np.array(img) + opacity * heat).astype(np.uint8)
+            picture.image(overlay, width="stretch")
             best = int(probs.argmax())
-            st.subheader(f"Prediksi: {classes[best]} ({probs[best]:.1%})")
-            left, right = st.columns(2)
-            left.image(img, caption="Input model", width=350)
-            right.image(overlay, caption="Grad-CAM: merah = paling berpengaruh", width=350)
-            st.bar_chart(pd.DataFrame({"probabilitas": probs}, index=classes), horizontal=True)
+            st.subheader(f"{LABELS[classes[best]]} ({probs[best]:.1%})")
+            agree = len({int(r[1].argmax()) for r in results.values()}) == 1
+            st.write("Kedua model sepakat." if agree else
+                     "Kedua model berbeda pendapat. Periksa lebahnya secara langsung.")
+            honeycomb(classes, probs)
 
-    with tab_compare:
-        table = OUT_DIR / "perbandingan_model.csv"
-        if table.exists():
-            st.dataframe(pd.read_csv(table))
-        for file in ["confusion_matrix.png", "kurva_training.png"]:
-            if (OUT_DIR / file).exists():
-                st.image(str(OUT_DIR / file))
-        st.caption("Split acak per gambar: skor bisa terlalu optimistis untuk koloni baru.")
+    st.divider()
+    st.subheader("Perbandingan model pada data uji")
+    table = OUT_DIR / "perbandingan_model.csv"
+    if table.exists():
+        st.dataframe(pd.read_csv(table), hide_index=True)
+    if (OUT_DIR / "confusion_matrix.png").exists():
+        st.image(str(OUT_DIR / "confusion_matrix.png"))
+    st.caption("Data dibagi acak per gambar, jadi hasil pada koloni baru bisa lebih rendah.")
 
 
 main()

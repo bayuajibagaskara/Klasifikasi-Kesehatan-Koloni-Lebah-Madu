@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Periksa Lebah</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Periksa kondisi lebah madumu</h1>
+    <p>Unggah satu foto close-up lebah. Dua model akan menilai kondisinya dan menunjukkan bagian gambar yang mereka perhatikan.</p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <label id="drop" for="file">
+        <strong>Pilih foto lebah</strong>
+        <span>atau seret ke sini (PNG atau JPG, maks. 8 MB)</span>
+      </label>
+      <input type="file" id="file" accept="image/png,image/jpeg">
+      <p id="status" role="status"></p>
+
+      <div id="viewer" hidden>
+        <div class="frame">
+          <img id="photo" alt="Foto yang diunggah">
+          <img id="heat" alt="Heatmap Grad-CAM">
+        </div>
+        <label class="slider">Ketebalan heatmap
+          <input type="range" id="opacity" min="0" max="100" value="45">
+        </label>
+      </div>
+    </section>
+
+    <section class="result">
+      <div class="switch" role="group" aria-label="Pilih model">
+        <button data-model="MobileNetV2" aria-pressed="true">MobileNetV2</button>
+        <button data-model="ResNet50" aria-pressed="false">ResNet50</button>
+      </div>
+      <h2 id="verdict">Hasil akan muncul di sini</h2>
+      <p id="agree"></p>
+      <ul id="comb"></ul>
+    </section>
+  </main>
+
+  <section class="compare">
+    <h2>Perbandingan model pada data uji</h2>
+    <div class="scroll">
+      <table>
+        <tr><th>Model</th><th>Accuracy</th><th>Macro F1</th><th>Ukuran</th><th>Waktu CPU</th></tr>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.model }}</td>
+          <td>{{ "%.2f%%" % (r.accuracy * 100) }}</td>
+          <td>{{ "%.2f%%" % (r.macro_f1 * 100) }}</td>
+          <td>{{ "%.1f MB" % r.ukuran_MB }}</td>
+          <td>{{ "%.1f ms" % r.cpu_ms }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+    <img src="/hasil/confusion_matrix.png" alt="Confusion matrix kedua model">
+    <p>Data dibagi acak per gambar, jadi hasil pada koloni baru bisa lebih rendah. Aplikasi ini bukan alat diagnosis.</p>
+  </section>
+  <script src="/static/app.js"></script>
+</body>
+</html>

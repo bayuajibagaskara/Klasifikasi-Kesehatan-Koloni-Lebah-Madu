@@ -1,0 +1,3 @@
+model,accuracy,macro_f1,weighted_f1,parameter_juta,ukuran_MB,cpu_ms
+ResNet50,0.9742,0.9604,0.9741,23.5203,94.3998,45.3524
+MobileNetV2,0.9704,0.9299,0.9703,2.2316,9.1727,13.4332

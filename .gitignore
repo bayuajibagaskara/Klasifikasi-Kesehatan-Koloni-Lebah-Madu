@@ -1,0 +1,6 @@
+data/
+contoh_uji/
+.github/
+*.pdf
+__pycache__/
+.ipynb_checkpoints/

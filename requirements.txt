@@ -2,9 +2,9 @@
 torch
 torchvision
 streamlit
+flask
 pandas
 numpy
 matplotlib
 pillow
 scikit-learn
-flask

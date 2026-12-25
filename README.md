@@ -89,4 +89,6 @@ Evaluasi pada 776 data test.
 - Model selalu memilih satu dari 6 kelas dan bukan alat diagnosis koloni.
 
 ## Live Demo
-Belum tersedia.
+Coba online: https://lebah-madu-bayu.streamlit.app
+
+Live demo memakai Streamlit (`app.py`). Custom web utama berbasis Flask ada di folder `dashboard` dan dijalankan secara lokal. Jika aplikasi sedang tidur, klik tombol untuk membangunkannya dan tunggu sebentar.

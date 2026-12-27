@@ -3,8 +3,9 @@
 Final Exam (UAP) Machine Learning, Laboratorium Informatika, Universitas Muhammadiyah Malang.
 
 ## Project Description
-Aplikasi web untuk mengklasifikasikan kondisi lebah madu dari foto satu ekor lebah ke dalam 6 kelas, disertai visualisasi Grad-CAM.
+**Latar belakang:** Gangguan seperti tungau varroa, kumbang sarang, dan semut mengancam koloni lebah madu, sedangkan pemeriksaan manual memakan waktu.
 
+**Tujuan:** Membandingkan ResNet50 dan MobileNetV2 untuk klasifikasi kondisi lebah, serta menyediakan aplikasi web dengan penjelasan visual Grad-CAM.
 **Dataset:** [The BeeImage Dataset (Kaggle)](https://www.kaggle.com/datasets/jenny18/honey-bee-annotated-images), 5.172 gambar, label dari kolom `health`.
 
 | Kelas | Total | Train | Val | Test |
